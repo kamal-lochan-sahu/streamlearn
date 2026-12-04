@@ -17,6 +17,8 @@ services:
         value: 'true'
       - key: QUEUE_IDLE_SECONDS
         value: '300'
+      - key: REDIS_KEY_PREFIX
+        value: streamlearn
       - key: EMAIL_DRIVER
         value: console
       - key: STORAGE_DRIVER

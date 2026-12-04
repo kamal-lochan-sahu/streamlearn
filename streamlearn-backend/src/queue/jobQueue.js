@@ -4,6 +4,9 @@ const Bull = require('bull');
 // monthly command limit (Upstash free: 500K) would run out in days. QUEUE_IDLE_SECONDS makes an idle queue
 // check only that often (new jobs still start at once, they wake the waiting worker). Not set = Bull defaults.
 const idleSeconds = Number(process.env.QUEUE_IDLE_SECONDS) || 0;
+// Bull keys are "<prefix>:<queue name>:...". With a shared Redis every project needs its own prefix, otherwise
+// two projects that both have a queue called "notifications" would take each other's jobs.
+const bullPrefix = process.env.REDIS_KEY_PREFIX ? `${process.env.REDIS_KEY_PREFIX}:bull` : 'bull';
 const quietSettings = idleSeconds
   ? {
       drainDelay: idleSeconds, // how long a waiting worker blocks before asking again
@@ -15,6 +18,7 @@ const quietSettings = idleSeconds
 // TRANSCODE_ATTEMPTS / TRANSCODE_BACKOFF_MS exist so tests can fail fast; the defaults are for real use.
 const transcodingQueue = new Bull('video-transcoding', {
   redis: process.env.REDIS_URL,
+  prefix: bullPrefix,
   settings: quietSettings,
   defaultJobOptions: {
     attempts: Number(process.env.TRANSCODE_ATTEMPTS) || 3,
@@ -26,6 +30,7 @@ const transcodingQueue = new Bull('video-transcoding', {
 
 const notificationQueue = new Bull('notifications', {
   redis: process.env.REDIS_URL,
+  prefix: bullPrefix,
   settings: quietSettings,
   defaultJobOptions: { attempts: 2, removeOnComplete: true },
 });
